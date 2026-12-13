@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#17171a">
+    <meta name="description" content="幕轻推，在浏览器中为录屏加上壁纸、窗口和丝滑运镜。">
+    <title>幕轻推 — 纯本地录屏运镜美化台</title>
+    <script type="module" crossorigin src="./assets/index-Bx0k1rQI.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-J3E7TP0a.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>
+        <svg class="logo" viewBox="0 0 36 34" aria-hidden="true">
+          <path fill="#8265f1" d="M1 24 11.5 5.8Q13 3 16.5 3h5L8 26.5H2.5Q0 26.5 1 24"/>
+          <path fill="#af93ff" d="m10 27 13-22q1.5-2.5 3 0l3.2 5.5L18 30H12q-3 0-2-3"/>
+          <path fill="#d6c5ff" d="m21 30 9.6-16.8L35 21q1 2-1.5 3.5L24 30Z"/>
+        </svg>
+        幕轻推
+      </h1>
+      <div class="source">
+        <button id="source-button" aria-expanded="false" aria-controls="source-menu">
+          <i data-icon="video"></i><span id="source-name">内置样片</span><span id="source-short" aria-hidden="true">内置样片</span><i data-icon="down"></i>
+        </button>
+        <div id="source-menu" hidden>
+          <div id="demo-options"></div>
+          <button id="choose-file"><i data-icon="import"></i>从本地选择视频</button>
+          <p>H.264 MP4 · 最长 15 秒 · 最大 50 MB</p>
+        </div>
+      </div>
+      <div id="demo-tabs" role="group" aria-label="切换内置样片"><span>内置样片</span></div>
+      <div class="top-actions">
+        <div class="history">
+          <button id="undo" class="square" disabled title="撤销（⌘ Z）" aria-label="撤销"><i data-icon="undo"></i></button>
+          <button id="redo" class="square" disabled title="重做（⇧ ⌘ Z）" aria-label="重做"><i data-icon="redo"></i></button>
+        </div>
+        <button class="button" id="import-button" title="H.264 MP4 · 最长 15 秒 · 最大 50 MB"><i data-icon="import"></i>导入<span>视频</span></button>
+        <input type="file" id="file-input" accept=".mp4,video/mp4" hidden>
+        <button class="button primary" id="export-button"><i data-icon="export"></i>导出<span>视频</span></button>
+      </div>
+    </header>
+
+    <main class="studio">
+      <div class="editor">
+        <section class="stage" id="stage" aria-label="画面预览，可拖入视频">
+          <div class="stage-inner" id="stage-inner">
+            <canvas id="preview-canvas" aria-label="点击录屏画面设置镜头焦点"></canvas>
+            <div id="compare-labels" class="compare-labels" hidden><span>原片</span><span>精修</span></div>
+            <input type="range" id="compare-range" min="4" max="96" step="1" value="50" aria-label="原片与精修分界位置" hidden>
+          </div>
+          <div class="stage-tip" id="stage-tip" role="status" hidden></div>
+          <div class="drop-hint" id="drop-hint" hidden><i data-icon="import"></i><strong>松开以导入录屏</strong><span>H.264 MP4 · 15 秒以内 · 50 MB 以内</span><span>仅在本机处理</span></div>
+        </section>
+        <div class="transport">
+          <div class="stage-actions">
+            <button id="compare-button" aria-label="原片对比" aria-pressed="false" title="拖动分界线对比同一帧"><i data-icon="compare"></i><span>原片对比</span></button>
+            <button id="focus-button" aria-pressed="false" title="在录屏画面上点选镜头焦点"><i data-icon="focus"></i><span>选取焦点</span></button>
+          </div>
+          <div class="playback">
+            <button class="square" id="rewind-button" aria-label="回到开头" title="回到开头"><i data-icon="back"></i></button>
+            <button class="square" id="play-button" aria-label="播放" title="播放或暂停（空格）"></button>
+            <button class="square" id="end-button" aria-label="跳到末尾" title="跳到末尾"><i data-icon="next"></i></button>
+          </div>
+          <div class="readout">
+            <span id="current-time">00:00.00</span><span>/</span><span id="total-time">00:10.00</span>
+            <button class="square" id="expand-button" aria-label="放大预览" aria-pressed="false" title="放大预览（F）"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+        <section class="timeline" aria-label="时间轴">
+          <div class="tracks" aria-hidden="true">
+            <span><i data-icon="film"></i><span>画面</span></span><span><i data-icon="curve"></i><span>运镜</span></span>
+          </div>
+          <div class="ruler" id="ruler">
+            <div id="seek-area" role="slider" tabindex="0" aria-label="播放位置" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+            <div class="ticks" id="ticks" aria-hidden="true"></div>
+            <canvas id="filmstrip" aria-hidden="true"></canvas>
+            <div class="zoom-lane">
+              <div id="zoom-region">
+                <button id="move-region" title="拖动镜头区间，左右键微调">
+                  <svg id="ramp" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path id="ramp-fill"/><path id="ramp-line" vector-effect="non-scaling-stroke"/></svg>
+                  <span id="zoom-label"></span>
+                </button>
+                <button class="grip" id="grip-start" aria-label="调整镜头起点" title="拖动起点，左右键微调"><svg viewBox="0 0 8 24" aria-hidden="true"><path d="M4 5v14"/></svg></button>
+                <button class="grip" id="grip-end" aria-label="调整镜头终点" title="拖动终点，左右键微调"><svg viewBox="0 0 8 24" aria-hidden="true"><path d="M4 5v14"/></svg></button>
+              </div>
+            </div>
+            <output id="trim-time" hidden></output>
+            <div id="playhead" aria-hidden="true"><svg viewBox="0 0 14 16"><path fill="currentColor" d="M0 2Q0 0 2 0h10q2 0 2 2v7l-7 7-7-7z"/></svg></div>
+          </div>
+        </section>
+      </div>
+      <aside class="inspector" aria-label="成片设置">
+        <section class="presets" aria-labelledby="templates-label">
+          <div class="heading">
+            <h2 id="templates-label"><i data-icon="wand"></i>一键成片</h2>
+            <button id="reset" title="重置全部成片和镜头参数"><i data-icon="reset"></i>重置</button>
+          </div>
+          <div id="template-options" role="group" aria-labelledby="templates-label"></div>
+        </section>
+
+        <div class="tabs" role="tablist" aria-label="编辑工具">
+          <button role="tab" aria-selected="true" id="appearance-tab" aria-controls="appearance"><i data-icon="image"></i>画面</button>
+          <button role="tab" aria-selected="false" id="copy-tab" aria-controls="copy" tabindex="-1"><i data-icon="text"></i>文案</button>
+          <button role="tab" aria-selected="false" id="camera-tab" aria-controls="camera" tabindex="-1"><i data-icon="motion"></i>运镜</button>
+        </div>
+        <section role="tabpanel" aria-labelledby="appearance-tab" id="appearance">
+          <div class="group">
+            <div class="heading"><h3>画幅比例</h3><span id="preview-resolution"></span></div>
+            <div class="choices" id="ratio-options" role="group" aria-label="画幅比例"></div>
+          </div>
+          <div class="group">
+            <div class="heading"><h3>背景壁纸</h3><span id="wallpaper-name"></span></div>
+            <div id="wallpaper-options" role="group" aria-label="背景壁纸"></div>
+          </div>
+          <div class="group">
+            <h3>窗口样式</h3>
+            <div class="choices" id="chrome-options" role="group" aria-label="窗口样式"></div>
+          </div>
+          <div class="ranges">
+            <label class="range-row"><span>画面边距</span><input id="padding" type="range" min="2" max="18" step="1"><output id="padding-value" for="padding"></output></label>
+            <label class="range-row"><span>窗口圆角</span><input id="radius" type="range" min="0" max="40" step="1"><output id="radius-value" for="radius"></output></label>
+            <label class="range-row"><span>柔光阴影</span><input id="shadow" type="range" min="0" max="100" step="1"><output id="shadow-value" for="shadow"></output></label>
+          </div>
+          <label class="switch-row" id="intro-row">完整原片 + 精修重播<input id="intro-toggle" type="checkbox" role="switch"><span class="switch"><span></span></span></label>
+          <label class="switch-row watermark">幕轻推角标<input id="watermark-toggle" type="checkbox" role="switch"><span class="switch"><span></span></span></label>
+        </section>
+
+        <section role="tabpanel" aria-labelledby="copy-tab" id="copy" hidden>
+          <label class="switch-row"><strong>封面标题</strong><input id="header-toggle" type="checkbox" role="switch"><span class="switch"><span></span></span></label>
+          <div class="fields">
+            <label for="header-badge">栏目名</label><input id="header-badge" type="text" maxlength="96">
+            <label for="header-title">主标题</label><textarea id="header-title" rows="2" maxlength="160"></textarea>
+            <label for="header-subtitle">副标题</label><input id="header-subtitle" type="text" maxlength="160">
+          </div>
+          <label class="switch-row separated"><strong>步骤气泡</strong><input id="callout-toggle" type="checkbox" role="switch"><span class="switch"><span></span></span></label>
+          <div class="fields">
+            <label for="callout-key">按键</label><input id="callout-key" placeholder="可留空" type="text" maxlength="64">
+            <label for="callout-text">提示文字</label><input id="callout-text" type="text" maxlength="160">
+            <label for="callout-mode">显示时机</label>
+            <select id="callout-mode"><option value="zoom">随镜头浮现</option><option value="always">全程常驻</option></select>
+          </div>
+          <button class="button wide" id="preview-callout"><i data-icon="focus"></i>定位到气泡</button>
+        </section>
+        <section role="tabpanel" aria-labelledby="camera-tab" id="camera" hidden>
+          <div class="heading"><h2>镜头推进</h2><span id="zoom-end"></span></div>
+          <div class="zoom-fields">
+            <label>起点<span><input id="zoom-start" type="number" min="0" step="0.01" inputmode="decimal">秒</span></label>
+            <label>持续时长<span><input id="zoom-duration" type="number" step="0.01" inputmode="decimal">秒</span></label>
+          </div>
+          <label class="range-row"><span>缩放倍率</span><input id="zoom-scale" type="range" min="1.3" max="2.8" step="0.05"><output id="scale-value" for="zoom-scale"></output></label>
+          <button class="button wide" id="set-zoom"><i data-icon="pin"></i>在当前时间设镜头</button>
+          <div class="heading separated"><h2>镜头焦点</h2><span id="focus-readout"></span></div>
+          <p>点击预览中的录屏内容设置焦点。拖动运镜轨道两端，调整推进和拉回的时间。</p>
+          <div class="focus-actions">
+            <button class="button" id="center-focus"><i data-icon="target"></i>焦点居中</button>
+            <button class="button" id="preview-zoom"><i data-icon="play"></i>预览运镜</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+    <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+    <dialog class="export-dialog" id="export-dialog" aria-labelledby="export-title">
+      <div class="dialog-header">
+        <h2 id="export-title">导出视频</h2>
+        <button class="square" id="close-export" aria-label="关闭"><i data-icon="close"></i></button>
+      </div>
+      <div class="dialog-body">
+        <div class="export-specs">
+          <div><span>文件格式</span><strong id="export-format">检测中</strong></div>
+          <div><span>分辨率</span><strong id="export-resolution"></strong></div>
+          <div><span>帧率</span><strong>最高 30 帧/秒</strong></div>
+        </div>
+        <p class="export-note">静音导出，视频仅在本机合成，无需上传。</p>
+        <p id="export-message" role="status" aria-live="polite"></p>
+        <div id="export-progress" hidden>
+          <div><span id="export-seconds"></span><strong id="export-percent">0%</strong></div>
+          <progress id="progress-bar" max="100" value="0" aria-label="导出进度"></progress>
+        </div>
+        <video id="export-preview" controls playsinline preload="metadata" hidden></video>
+      </div>
+      <div class="dialog-actions">
+        <button class="button" id="export-secondary">关闭</button>
+        <button class="button primary" id="export-primary">开始导出</button>
+      </div>
+    </dialog>
+  </body>
+</html>
